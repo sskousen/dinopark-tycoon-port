@@ -2,7 +2,10 @@
 
 A new engine for the 1993 DOS game *DinoPark Tycoon*, written in TypeScript with an HTML canvas. It runs in browsers and as an app on Android, macOS and Linux, with touch, mouse and keyboard.
 
-**You need your own copy of the original game, version 1.04.** This repository contains no game art, sound, text or program code. It reads them from your files.
+## You need the original game
+**This project does not include DinoPark Tycoon. You must obtain the original game legally yourself.** The engine cannot run without its files: the art, sound, music, text and data all come from your own copy, which must be the DOS version 1.04.
+
+The original game is still copyrighted. This repository does not contain its files or say where to download them, and the MIT license here gives you no rights to them. Please do not post game files in issues or pull requests.
 
 This is an unofficial project, not connected with the makers or owners of the game. All rights to the original remain with them.
 
