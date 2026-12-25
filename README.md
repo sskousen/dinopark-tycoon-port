@@ -62,3 +62,6 @@ DINOPARK_DIR=/path/to/original/game npm test
 Checks types and compares the simulation with results recorded from the original program (`test/data/`). Without `DINOPARK_DIR`, the folder above the repository is used. `npm run effects` repeats the measurements in the manual.
 
 Python and Ghidra scripts in `re/scripts/` expect their tools in `re/tools/` and write to `re/build/`. Neither folder is in the repository, because the output contains parts of the original program.
+
+## License
+[MIT](LICENSE). It covers this repository only, not the original game or its files.

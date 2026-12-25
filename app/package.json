@@ -2,6 +2,7 @@
   "name": "dinopark-port",
   "version": "1.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Cross-platform engine that plays DinoPark Tycoon from your own original data files",
   "scripts": {
