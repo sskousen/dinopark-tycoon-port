@@ -9,6 +9,11 @@ The original game is still copyrighted. This repository does not contain its fil
 
 This is an unofficial project, not connected with the makers or owners of the game. All rights to the original remain with them.
 
+## Written by AI
+**This entire project was written by AI**: Claude, Anthropic's AI model, working in Claude Code. That covers the analysis of the original program, the engine, the tests, the specifications, the guides and this README. A person set the goals, made the decisions and tried the app on a Mac, but did not write the code or the documents.
+
+The simulation is tested against results recorded from the original program, but expect mistakes elsewhere.
+
 | | |
 |---|---|
 | [docs/MANUAL.md](docs/MANUAL.md) | What each decision does: hiring, dinosaurs, parking, fences, with measured effects |
