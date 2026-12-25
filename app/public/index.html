@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#10241a">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data: blob:; style-src 'self'; connect-src 'self'">
+<title>DinoPark player</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="stylesheet" href="style.css">
+<script type="module" src="main.js"></script>
+</head>
+<body>
+<main id="game">
+  <div id="stage"><canvas id="screen" width="320" height="200" aria-label="Game screen"></canvas><canvas id="smooth" hidden aria-hidden="true"></canvas></div>
+  <nav id="tools" hidden>
+    <button id="t-menu" title="Menu (Esc)" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg></button>
+    <button id="t-help" title="Help: then tap an item (F1)" aria-label="Help">?</button>
+    <button id="t-manual" title="Manual" aria-label="Manual"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 6c-2-2-5-2-9-2v14c4 0 7 0 9 2 2-2 5-2 9-2V4c-4 0-7 0-9 2v14"/></svg></button>
+    <button id="t-files" title="Files and saved games" aria-label="Files and saved games"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20h16M12 4v11M7 10l5 5 5-5"/></svg></button>
+    <button id="t-full" title="Full screen" aria-label="Full screen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></svg></button>
+  </nav>
+</main>
+<section id="setup" class="panel" hidden>
+  <div>
+    <h1>DinoPark player</h1>
+    <div id="intro">
+      <p>This program plays <b>DinoPark Tycoon</b> (DOS, version 1.04) from your own copy of the game. Choose the game folder, all of its files, or a zip file of them.</p>
+      <p>The files stay on this device. Nothing is uploaded.</p>
+    </div>
+    <p id="note" role="status"></p>
+    <p class="row"><button id="play" class="main" hidden>Play</button><button id="pick">Choose files or zip…</button><button id="pickdir">Choose folder…</button><button id="read">Manual</button></p>
+    <input id="files" type="file" multiple hidden><input id="folder" type="file" webkitdirectory hidden>
+    <div id="savebox" hidden><h2>Saved games</h2><ul id="saves"></ul></div>
+    <h2>Controls</h2>
+    <p>Tap or click to choose. In the park, the dinosaur mart and other wide places, drag sideways, use the wheel, or hold the mouse button near an edge to look around. Press <b>?</b> and then an item to learn about it. Keys: Esc menu, F1 help, Tab next item, Space click.</p>
+  </div>
+</section>
+<section id="manual" class="panel" tabindex="-1" aria-label="Manual" hidden>
+  <p id="manualbar" class="row"><button id="m-close" class="main">Close</button><button id="m-top">Contents</button></p>
+  <div>
+    <h1>Manual</h1>
+<!--MANUAL-->
+  </div>
+</section>
+</body>
+</html>

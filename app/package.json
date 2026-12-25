@@ -1,0 +1,31 @@
+{
+  "name": "dinopark-port",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Cross-platform engine that plays DinoPark Tycoon from your own original data files",
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "build": "node build.mjs",
+    "dev": "node build.mjs --serve",
+    "test": "npm run typecheck && node build.mjs --tests && node --test dist-test/*.test.js",
+    "android": "npm run build && npx cap sync android && npx cap open android",
+    "ios:add": "npm i @capacitor/ios@7 && npm run build && npx cap add ios",
+    "desktop:build": "npm run build && node electron/package.mjs",
+    "android:apk": "npm run build && npx cap sync android && cd android && ./gradlew assembleDebug",
+    "effects": "esbuild tools/effects.ts --bundle --platform=node --format=esm --outfile=dist-test/effects.js --log-level=warning && node dist-test/effects.js"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^7.6.11",
+    "@electron/packager": "^20.3.1",
+    "@types/node": "^26.6.12",
+    "electron": "^45.8.2",
+    "esbuild": "^0.28.2",
+    "marked": "^18.4.4",
+    "typescript": "^7.1.2"
+  },
+  "dependencies": {
+    "@capacitor/android": "^7.6.11",
+    "@capacitor/core": "^7.6.11"
+  }
+}

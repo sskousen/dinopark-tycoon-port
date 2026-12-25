@@ -1,0 +1,6 @@
+{
+  "appId": "org.example.dinoparkplayer",
+  "appName": "DinoPark player",
+  "webDir": "dist",
+  "backgroundColor": "#0a100d"
+}

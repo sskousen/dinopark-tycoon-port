@@ -1,0 +1,11 @@
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { Exe } from '../src/data/exe.ts';
+import { decodeStrings, decodeVars } from '../src/data/assets.ts';
+import { loadRules, penGeometry } from '../src/sim/state.ts';
+export const GAME = process.env.DINOPARK_DIR ?? new URL('../../../', import.meta.url).pathname;
+if (!existsSync(GAME + '/DINOPARK.EXE')) throw new Error(`The tests need the original game files. Set DINOPARK_DIR to their folder (looked in ${GAME}).`);
+export const raw = (n: string) => new Uint8Array(readFileSync(GAME + '/' + n));
+export const list = () => readdirSync(GAME);
+export const exe = new Exe(raw('DINOPARK.EXE'));
+export const rules = loadRules(exe, decodeVars(raw('VARS.DAT')), decodeStrings(raw('STRINGS.DAT')));
+export const geo = penGeometry(exe);

@@ -1,0 +1,61 @@
+// Measures the effect of single decisions with the tested simulation. Used for docs/MANUAL.md.
+import { rules, geo } from '../test/util.ts'; import { GameState, Rng, newGame, clonePens } from '../src/sim/state.ts'; import { Sim } from '../src/sim/sim.ts';
+type P = { sp: number; n?: number; f?: number; e?: number };
+interface Cfg { pens?: (P | null)[]; stands?: number[]; staff?: number[]; price?: number; land?: number; ads?: number[]; hungry?: number; seasons?: number[] }
+const mk = (c: Cfg, seed = 1) => { const s = newGame(rules, geo); s.stopCount = 0; s.stopped = 0; s.land = c.land ?? 1; s.stands.set(c.stands ?? [0, 0, 0, 1]); s.staff.set(c.staff ?? [2, 1, 2, 1, 0, 1]); s.admissions.fill(c.price ?? 250); if (c.ads) s.ads.set(c.ads); s.hungry = c.hungry ?? 0; (c.pens ?? base).forEach((p, i) => { if (p) Object.assign(s.pens[i], { species: p.sp, count: p.n ?? 1, fence: p.f ?? 0, elec: p.e ?? 0 }); }); s.pens2 = clonePens(s.pens); s.loan = 0; s.cash = s.cash2 = 50000;
+  const rng = new Rng(seed), log: string[] = []; const sim = new Sim(s, rules, rng, { message: async t => { log.push(t); }, parkChanged() {}, gameOver: async () => {}, goto() {}, seasonBell() {} }); return { s, sim, log }; };
+const base: (P | null)[] = [{ sp: 4 }, { sp: 6 }, { sp: 10 }, { sp: 12 }];
+function run(c: Cfg) { let v = 0, gate = 0, shop = 0, n = 0; for (const q of c.seasons ?? [0, 1, 2, 3]) { const { s, sim } = mk(c, 7 + q); s.season = q; for (let i = 0; i < 6000; i++) { const a = s.cash; s.cash = 50000; sim.calcVisitors(); const b = s.cash; sim.calcConcessions(); v += s.visitors; gate += b - 50000; shop += s.cash - b; n++; void a; } } return [v / n, gate / n, shop / n]; }
+const row = (name: string, c: Cfg, b?: number[]) => { const r = run(c), tot = (r[1] + r[2]) * 30.4, t0 = b ? (b[1] + b[2]) * 30.4 : 0; console.log(name.padEnd(44), 'visitors', r[0].toFixed(0).padStart(4), 'gate/mo', (r[1] * 30.4).toFixed(0).padStart(6), 'stands/mo', (r[2] * 30.4).toFixed(0).padStart(6), b ? `change ${(tot - t0).toFixed(0).padStart(7)}/mo visitors ${(100 * (r[0] / b[0] - 1)).toFixed(0)}%` : ''); return r; };
+const S = [0, 0, 0, 1], T = [2, 1, 2, 1, 0, 1];
+console.log('--- small park: 4 species, wood, 1 lot, 2 guards, 1 guide, $2.50, plains, year average'); const b = row('baseline', {});
+row('no parking lot', { stands: [0, 0, 0, 0] }, b); for (const k of [2, 3]) row(k + ' parking lots', { stands: [0, 0, 0, k] }, b); for (const k of [2, 3]) row(k + ' lots + 9 guards', { stands: [0, 0, 0, k], staff: [2, 1, 9, 1, 0, 1] }, b);
+for (const g of [0, 1, 2, 3, 4, 5, 6]) row(g + ' guards', { staff: [2, 1, g, 1, 0, 1] }, b); for (const g of [0, 1, 2, 3, 5, 6]) row(g + ' guides', { staff: [2, 1, 2, g, 0, 1] }, b);
+row('chain link all', { pens: base.map(p => ({ ...p!, f: 1 })) }, b); row('cement all', { pens: base.map(p => ({ ...p!, f: 2 })) }, b); row('3 cement 1 wood', { pens: base.map((p, i) => ({ ...p!, f: i ? 2 : 0 })) }, b);
+row('5th species pen5 (0%)', { pens: [...base, { sp: 14 }] }, b); row('5th species pen8 (20%)', { pens: [...base, null, null, null, { sp: 14 }] }, b); row('pairs in all 4', { pens: base.map(p => ({ ...p!, n: 2 })) }, b); row('same species x4', { pens: base.map(() => ({ sp: 4 })) }, b);
+for (const p of [150, 250, 300, 500, 750, 950]) row('price ' + p, { price: p }, b); [0, 1, 2, 3].forEach(i => row('ad ' + i, { ads: [0, 1, 2, 3].map(k => +(k === i)) }, b)); [7, 14, 21, 28, 35].forEach(h => row('hungry weeks ' + h / 7, { hungry: h }, b));
+row('large species (T-rex,Apato,Trike,Diplo)', { pens: [18, 3, 17, 7].map(sp => ({ sp })) }, b); row('food stand+1 op', { stands: [1, 0, 0, 1], staff: [2, 1, 2, 1, 1, 1] }, b); row('food+gift+2 op', { stands: [1, 0, 1, 1], staff: [2, 1, 2, 1, 2, 1] }, b); row('restroom', { stands: [0, 1, 0, 1] }, b);
+for (const l of [0, 1, 2]) for (const q of [0, 1, 2, 3]) row(`land ${l} season ${q}`, { land: l, seasons: [q] });
+const ten = [4, 6, 10, 12, 14, 13, 16, 0, 9, 1].map(sp => ({ sp, n: 2, f: 2 })), big: Cfg = { pens: ten, stands: [3, 0, 3, 3], staff: [4, 1, 9, 6, 6, 1] };
+console.log('--- big park: 10 species in pairs, cement, 3 lots, 9 guards, 6 guides, 3+3 stands 6 ops'); const B = row('baseline', big);
+const w = (k: number, n: number) => { const s = [...big.staff!]; s[k] = n; return s; }; for (const g of [0, 4, 8, 12, 16]) row(g + ' guards', { ...big, staff: w(2, g) }, B); for (const g of [0, 1, 3, 11]) row(g + ' guides', { ...big, staff: w(3, g) }, B); for (const g of [0, 3, 12, 18, 24]) row(g + ' operators', { ...big, staff: w(4, g) }, B); for (const k of [0, 1, 2]) row(k + ' lots', { ...big, stands: [3, 0, 3, k] }, B);
+[0, 1, 2, 3].forEach(i => row('ad ' + i, { ...big, ads: [0, 1, 2, 3].map(k => +(k === i)) }, B)); row('1 species x10', { ...big, pens: ten.map(p => ({ ...p, sp: 4 })) }, B); row('price 500', { ...big, price: 500 }, B); row('wood all', { ...big, pens: ten.map(p => ({ ...p, f: 0 })) }, B);
+// ---- whole years: the park is put back in order at each quarter start and everything is paid for
+interface Y extends Cfg { rich?: boolean; keep?: number }
+async function years(c: Y, N = 150) {
+  const { s, sim, log } = mk(c, 12345), K = c.rich ? 500000 : 60000, T0 = [...s.staff], P0 = clonePens(s.pens); let profit = 0, food = 0, fix = 0, lost = 0, outs = 0; const want = [0, 0]; for (const p of P0) if (p.species >= 0) want[rules.species[p.species].diet] += rules.species[p.species].appetite * p.count * 7;
+  s.monthStart = 0; let left = 0;
+  for (let d = 0; d < N * 365; d++) {
+    if (s.day === 0) for (const k of [0, 1]) { const i = k * 3; if (s.food[i] < want[k]) { const n = Math.min(999, want[k]) - s.food[i]; s.food[i] += n; food += n * rules.foodPrice[k][0]; } }
+    s.cash = s.cash2 = K; s.yearStart = 1e9; const e0 = s.escaped; await sim.day(); profit += s.cash - K; if (!e0 && s.escaped) outs++;
+    if (s.month % 3 === 0 && s.quarterPending) {
+      s.cash = s.cash2 = K; const e1 = s.escaped; await sim.endQuarter(); if (!e1 && s.escaped) outs++; s.year = 3; s.stopCount = 0; s.stopped = 0; s.escaped = 0;
+      for (let i = 0; i < 10; i++) { const p = s.pens[i], q = P0[i]; if (q.species >= 0) { if (p.count < q.count || p.species !== q.species) { const n = q.count - (p.species === q.species ? p.count : 0); lost += n; fix += n * rules.species[q.species].price; } if (p.fence !== q.fence) fix += rules.fencePrice[q.fence]; Object.assign(p, q); } }
+      s.staff.set(T0); s.staff2.set(T0); s.pens2 = clonePens(s.pens); s.food2.set(s.food);
+    } left++;
+  }
+  const cnt = (re: RegExp) => (log.filter(t => re.test(t)).length / N).toFixed(1);
+  return { profit: (profit - food - fix) / N, fix: fix / N, lost: lost / N, outs: outs / N / 4, food: food / N, sued: cnt(/sued/), vandal: cnt(/Vandals/), theft: cnt(/rustlers/), plague: cnt(/plague/), quit: cnt(/insufficient management/), hungry: cnt(/hungry|no employees here/) };
+}
+let ref = 0; const yr = async (name: string, c: Y, first = false) => { const r = await years(c); if (first) ref = r.profit; console.log(name.padEnd(38), 'profit/yr', r.profit.toFixed(0).padStart(8), first ? '        ' : (r.profit - ref >= 0 ? '+' : '') + (r.profit - ref).toFixed(0), `| breakouts/qtr ${r.outs.toFixed(2)} animals lost ${r.lost.toFixed(1)} repair ${r.fix.toFixed(0)} food ${r.food.toFixed(0)} sued ${r.sued} vandals ${r.vandal} theft ${r.theft} plague ${r.plague} quit ${r.quit} hungry ${r.hungry}`); };
+const cheap = [4, 6, 10, 12, 14, 13, 16, 0, 9, 1].map(sp => ({ sp, n: 2, f: 2 })), dear = [18, 3, 17, 7, 11, 5, 8, 2, 15, 1].map(sp => ({ sp, n: 2, f: 2 })), decoy = dear.map((p, i) => i ? p : { sp: 4, n: 1, f: 0 }), decoyC = cheap.map((p, i) => i ? p : { sp: 4, n: 1, f: 0 });
+for (const rich of [false, true]) {
+  const st = (m: number, v: number, g: number, t: number, o: number, k: number) => [m, v, g, t, o, k], C = (x: Partial<Y>): Y => ({ pens: cheap, stands: [3, 0, 3, 3], staff: st(4, 1, 0, 11, 12, 0), rich, ...x });
+  console.log(`=== ${rich ? 'RICH (over $100,000)' : 'under $100,000'}: 10 cheap species in pairs, cement, 3 lots, 3+3 stands; maint 4 vet 1 guard 0 guide 11 op 12 mgr 0`); await yr('reference', C({}), true);
+  for (const m of [0, 1, 2, 3]) await yr(m + ' maintenance', C({ staff: st(m, 1, 0, 11, 12, 0) })); await yr('0 maint + decoy pen 1', C({ staff: st(0, 1, 0, 11, 12, 0), pens: decoyC }));
+  for (const g of [1, 2, 4, 13]) await yr(g + ' guards', C({ staff: st(4, 1, g, 11, 12, 0) })); await yr('0 vets', C({ staff: st(4, 0, 0, 11, 12, 0) })); await yr('3 vets', C({ staff: st(4, 3, 0, 11, 12, 0) })); await yr('1 manager', C({ staff: st(4, 1, 0, 11, 12, 1) }));
+  for (const t of [0, 1, 6]) await yr(t + ' guides', C({ staff: st(4, 1, 0, t, 12, 0) })); for (const o of [6, 18]) await yr(o + ' operators', C({ staff: st(4, 1, 0, 11, o, 0) }));
+  await yr('wood', C({ pens: cheap.map(p => ({ ...p, f: 0 })) })); await yr('chain link', C({ pens: cheap.map(p => ({ ...p, f: 1 })) })); await yr('cement+electric', C({ pens: cheap.map(p => ({ ...p, e: 1 })) }));
+  await yr('expensive species', C({ pens: dear })); await yr('expensive, 0 maint', C({ pens: dear, staff: st(0, 1, 0, 11, 12, 0) })); await yr('expensive, decoy, 0 maint', C({ pens: decoy, staff: st(0, 1, 0, 11, 12, 0) })); await yr('singles', C({ pens: cheap.map(p => ({ ...p, n: 1 })) }));
+}
+console.log('=== 3-pen park, singles, wood, 1 lot, 1 guide'); const s3 = [4, 6, 10].map(sp => ({ sp, f: 0 })); await yr('1 maintenance', { pens: s3, staff: [1, 0, 0, 1, 0, 0] }, true); await yr('0 maintenance', { pens: s3, staff: [0, 0, 0, 1, 0, 0] }); await yr('0 maint 2 guides', { pens: s3, staff: [0, 0, 0, 2, 0, 0] }); await yr('0 guides 1 maint', { pens: s3, staff: [1, 0, 0, 0, 0, 0] }); await yr('+1 guard', { pens: s3, staff: [1, 0, 1, 1, 0, 0] }); await yr('no lot', { pens: s3, staff: [1, 0, 0, 1, 0, 0], stands: [0, 0, 0, 0] }); await yr('food stand', { pens: s3, staff: [1, 0, 0, 1, 1, 0], stands: [1, 0, 0, 1] });
+console.log('=== what the animals can draw before parking (visitors a day), best pens first');
+{ const order = [3, 7, 0, 1, 2, 5, 8, 9, 4, 6], ap = rules.species.map(q => q.appeal); for (const pair of [1, 2]) { const o: number[] = []; for (let n = 1; n <= 10; n++) { let v = 100; for (let i = 0; i < n; i++) v += Math.trunc(v * 10 / 100); if (pair > 1) for (let i = 0; i < n; i++) v += Math.trunc(v * 10 / 100); for (const k of order.slice(0, n).sort((a, b) => a - b)) v += Math.trunc(v * [0, 10, 20][ap[k]] / 100); o.push(v); } console.log(pair > 1 ? 'pairs  ' : 'singles', o.join(' ')); } }
+console.log('=== complete parks (cement, $2.50, 3 lots)');
+{ const sp = [4, 6, 10, 12, 14, 13, 16, 0, 9, 1], order = [3, 7, 0, 1, 2, 5, 8, 9, 4, 6]; const park = (n: number, cnt = 1, f = 2) => { const p: (P | null)[] = Array(10).fill(null); order.slice(0, n).forEach((k, i) => { p[k] = { sp: sp[i], n: cnt, f }; }); return p; };
+  for (const n of [3, 4, 5, 6, 8, 10]) await yr(`${n} pens, 1 vet, ${n + 1} guides, 6+6 op`, { pens: park(n), stands: [3, 0, 3, 3], staff: [0, 1, 0, n + 1, 12, 0] }, n === 3);
+  for (const l of [0, 1, 2]) await yr(`5 pens, ${l} lots`, { pens: park(5), stands: [3, 0, 3, l], staff: [0, 1, 0, 6, 12, 0] });
+  await yr('5 pens no stands', { pens: park(5), stands: [0, 0, 0, 3], staff: [0, 1, 0, 6, 0, 0] }); await yr('5 pens 1+1 stands 2 op', { pens: park(5), stands: [1, 0, 1, 3], staff: [0, 1, 0, 6, 2, 0] }); await yr('5 pens 2+2 stands 4 op', { pens: park(5), stands: [2, 0, 2, 3], staff: [0, 1, 0, 6, 4, 0] }); await yr('5 pens 2+2 stands 8 op', { pens: park(5), stands: [2, 0, 2, 3], staff: [0, 1, 0, 6, 8, 0] }); await yr('5 pens 3+3 stands 6 op', { pens: park(5), stands: [3, 0, 3, 3], staff: [0, 1, 0, 6, 6, 0] });
+  await yr('5 pens no vet', { pens: park(5), stands: [3, 0, 3, 3], staff: [0, 0, 0, 6, 12, 0] }); await yr('5 pens 2 maint', { pens: park(5), stands: [3, 0, 3, 3], staff: [2, 1, 0, 6, 12, 0] }); await yr('5 pens $5.00', { pens: park(5), stands: [3, 0, 3, 3], staff: [0, 1, 0, 6, 12, 0], price: 500 });
+  await yr('5 pens TV ad all year', { pens: park(5), stands: [3, 0, 3, 3], staff: [0, 1, 0, 6, 12, 0], ads: [0, 0, 0, 1] }); }
+console.log('=== disaster and neighbour facts'); console.log(rules.species.map(q => `${q.name} ${q.price} ${q.diet ? 'plant' : 'meat'} food/yr ${q.appetite * 52 * (q.diet ? 12 : 25)}`).join('\n'));

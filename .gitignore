@@ -1,0 +1,21 @@
+# tools and output of the analysis: large, and the output contains parts of the original program
+/re/tools/
+/re/build/
+__pycache__/
+
+# the original game is copyrighted and must never be committed
+*.[Pp][Ii][Cc]
+*.[Aa][Cc][Tt]
+*.[Aa][Bb][Tt]
+*.[Xx][Mm][Ii]
+*.[Dd][Aa][Tt]
+*.[Dd][Mm][Oo]
+*.[Ee][Xx][Ee]
+[Dd][Ii][Nn][Oo][Ss][Gg].*
+
+# built apps, which may contain the game
+*.apk
+*.aab
+*.app/
+*.zip
+.DS_Store
